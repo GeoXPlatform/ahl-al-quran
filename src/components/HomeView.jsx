@@ -3,15 +3,19 @@ import {
   ArrowLeft,
   BookOpen,
   Bookmark,
-  Calendar,
   CheckCircle2,
+  Mic,
   Plus,
+  Radio,
+  ShieldCheck,
   Sparkles,
   Users,
 } from 'lucide-react';
 import { DAILY_VERSE_REFS, QUICK_SURAH_NUMBERS } from '../data/halaqatData';
-import { toArabicDigits } from '../utils/arabic';
+import { getFirstArabicLetter, toArabicDigits } from '../utils/arabic';
+import { ColoredQuranText } from './ColoredQuranText';
 import { AyahEndMark, RubElHizbEmblem } from './Ornaments';
+import { formatAssignmentSummary } from './TeacherAdminView';
 
 export default function HomeView({
   quranData,
@@ -21,11 +25,10 @@ export default function HomeView({
   onIncrementWird,
   onResetWird,
   memorizedSurahs,
-  halaqat,
-  enrolledIds,
+  students,
+  liveSession,
   onOpenMushaf,
   onNavigate,
-  onSelectHalqa,
 }) {
   const dailyVerse = useMemo(() => {
     if (!quranData) return null;
@@ -46,6 +49,10 @@ export default function HomeView({
   const wirdPct = Math.min(100, Math.round((dailyWird.done / dailyWird.goal) * 100));
   const memorizedCount = Object.values(memorizedSurahs).filter((s) => s === 'memorized').length;
 
+  const activeQueue = (liveSession?.queue || []).filter((q) => q.status !== 'done');
+  const activeEntry = activeQueue.find((q) => q.status === 'active');
+  const activeStudent = students.find((s) => s.id === activeEntry?.studentId);
+
   return (
     <div className="home-stack">
       {/* Noble Hadith Hero */}
@@ -55,7 +62,7 @@ export default function HomeView({
           <div>
             <div className="hero-kicker">
               <RubElHizbEmblem size={18} color="#E8C97E" />
-              <span>منصة قرآنية متكاملة للتلاوة والحفظ وحلقات الذكر</span>
+              <span>منصة قرآنية متكاملة للتلاوة والحفظ وحلقات الذكر المباشرة</span>
             </div>
             <h1 className="hero-title">أهل القرآن وخاصته</h1>
             <p className="hero-hadith">
@@ -70,7 +77,7 @@ export default function HomeView({
                 className="hero-cta-primary"
                 onClick={() => onOpenMushaf({ page: lastRead.page, surah: lastRead.surah })}
               >
-                <BookOpen size={19} />
+                <BookOpen size={18} />
                 <span>افتح المصحف الشريف</span>
               </button>
               <button
@@ -79,8 +86,16 @@ export default function HomeView({
                 className="hero-cta-outline"
                 onClick={() => onNavigate('halaqat')}
               >
-                <Users size={18} />
-                <span>تصفح حلقات التحفيظ</span>
+                <Radio size={17} />
+                <span>دخول الحلقة المباشرة</span>
+              </button>
+              <button
+                type="button"
+                className="hero-cta-outline"
+                onClick={() => onNavigate('hifz')}
+              >
+                <Mic size={17} />
+                <span>اختبار التسميع بالصوت</span>
               </button>
             </div>
           </div>
@@ -113,14 +128,62 @@ export default function HomeView({
                 <span>سورة محفوظة</span>
               </div>
               <div className="hero-mini-stat">
-                <strong>{toArabicDigits(enrolledIds.length)}</strong>
-                <span>حلقات مسجلة</span>
+                <strong>{toArabicDigits(activeQueue.length)}</strong>
+                <span>في دور الحلقة</span>
               </div>
               <div className="hero-mini-stat">
                 <strong>{toArabicDigits(bookmarks.length)}</strong>
                 <span>فواصل محفوظة</span>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Live Halqa Quick Status Card */}
+      <section className="card" style={{ padding: 20, borderColor: 'var(--border-gold)' }} aria-label="حالة الحلقة المباشرة">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            {activeStudent ? (
+              <span className="participant-avatar lg" style={{ background: activeStudent.color }}>
+                {getFirstArabicLetter(activeStudent.name)}
+              </span>
+            ) : (
+              <span className="brand-emblem">
+                <Users size={20} color="#E8C97E" />
+              </span>
+            )}
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+                <span className={`badge ${liveSession.isOpen ? 'badge-emerald' : 'badge-neutral'}`}>
+                  <Radio size={12} />
+                  <span>{liveSession.isOpen ? 'الحلقة مفتوحة الآن' : 'الحلقة غير نشطة'}</span>
+                </span>
+                <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                  بإشراف {liveSession.teacherName}
+                </span>
+              </div>
+              <h2 style={{ margin: '0 0 3px', fontSize: '1.15rem', fontFamily: 'var(--font-editorial)' }}>
+                {liveSession.title}
+              </h2>
+              <div style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
+                {activeStudent
+                  ? `الدور الآن على: ${activeStudent.name} • `
+                  : ''}
+                ورد اليوم: {formatAssignmentSummary(liveSession.todayAssignment, quranData)}
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => onNavigate('halaqat')}>
+              <Users size={15} />
+              <span>دخول الحلقة وحجز الدور</span>
+            </button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('admin')}>
+              <ShieldCheck size={15} />
+              <span>لوحة المعلمة</span>
+            </button>
           </div>
         </div>
       </section>
@@ -134,7 +197,7 @@ export default function HomeView({
               <span>آية وتدبر</span>
             </span>
             {dailyVerse && (
-              <span style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
+              <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
                 {dailyVerse.surah.name} • الآية {toArabicDigits(dailyVerse.ayah.i)}
               </span>
             )}
@@ -143,15 +206,15 @@ export default function HomeView({
           {dailyVerse ? (
             <>
               <div className="verse-spotlight-text quran-text">
-                {dailyVerse.ayah.t}
+                <ColoredQuranText text={dailyVerse.ayah.t} colorize />
                 <AyahEndMark number={dailyVerse.ayah.i} isSajdah={dailyVerse.ayah.s} />
               </div>
-              <p style={{ margin: 0, fontSize: '0.92rem', color: 'var(--ink-secondary)', textAlign: 'center' }}>
+              <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--ink-secondary)', textAlign: 'center' }}>
                 {dailyVerse.reflection}
               </p>
               <div className="verse-spotlight-footer">
-                <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-                  النص بالرسم العثماني الموثّق (مصحف المدينة المنورة)
+                <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                  بالرسم العثماني الموثّق مع تلوين التشكيل
                 </span>
                 <button
                   type="button"
@@ -178,32 +241,25 @@ export default function HomeView({
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
               <span className="badge badge-emerald">الورد اليومي</span>
-              <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--emerald-800)' }}>
+              <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--emerald-800)' }}>
                 {toArabicDigits(wirdPct)}٪
               </span>
             </div>
-            <h2 style={{ margin: '0 0 6px', fontSize: '1.18rem' }}>
+            <h2 style={{ margin: '0 0 6px', fontSize: '1.14rem' }}>
               أنجزت {toArabicDigits(dailyWird.done)} من {toArabicDigits(dailyWird.goal)} صفحات اليوم
             </h2>
-            <p style={{ margin: '0 0 16px', fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
+            <p style={{ margin: '0 0 14px', fontSize: '0.85rem', color: 'var(--ink-muted)' }}>
               «أحبُّ الأعمالِ إلى اللهِ أدومُها وإن قلَّ» — حافظ على وردك اليومي من التلاوة والمراجعة.
             </p>
-            <div className="progress-track" aria-label="نسبة إنجاز الورد اليومي">
+            <div className="progress-track">
               <div className="progress-fill" style={{ width: `${wirdPct}%` }} />
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="btn btn-primary"
-              style={{ flex: 1 }}
-              onClick={onIncrementWird}
-            >
-              {dailyWird.done >= dailyWird.goal ? <CheckCircle2 size={17} /> : <Plus size={17} />}
-              <span>
-                {dailyWird.done >= dailyWird.goal ? 'تم إتمام الورد — زد صفحة' : 'سجّل إتمام صفحة'}
-              </span>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-primary" style={{ flex: 1 }} onClick={onIncrementWird}>
+              {dailyWird.done >= dailyWird.goal ? <CheckCircle2 size={16} /> : <Plus size={16} />}
+              <span>{dailyWird.done >= dailyWird.goal ? 'تم الورد — زد صفحة' : 'سجّل إتمام صفحة'}</span>
             </button>
             {dailyWird.done > 0 && (
               <button type="button" className="btn btn-secondary btn-sm" onClick={onResetWird}>
@@ -219,14 +275,14 @@ export default function HomeView({
         <div className="section-head">
           <div>
             <h2 className="section-title">
-              <BookOpen size={20} color="var(--emerald-700)" />
+              <BookOpen size={19} color="var(--emerald-700)" />
               <span>تلاوة سريعة لسور مختارة</span>
             </h2>
-            <p className="section-sub">انتقل مباشرة إلى المصحف الشريف الكامل بالرسم العثماني</p>
+            <p className="section-sub">انتقل مباشرة إلى المصحف الشريف الكامل بالرسم العثماني الملوّن التشكيل</p>
           </div>
           <button type="button" className="btn btn-ghost" onClick={() => onNavigate('mushaf')}>
             <span>فهرس السور الكامل (١١٤)</span>
-            <ArrowLeft size={16} />
+            <ArrowLeft size={15} />
           </button>
         </div>
 
@@ -247,64 +303,6 @@ export default function HomeView({
               <span className="quick-surah-num">{toArabicDigits(s.n)}</span>
             </button>
           ))}
-        </div>
-      </section>
-
-      {/* Featured Halaqat Preview */}
-      <section aria-label="حلقات تحفيظ القرآن النشطة">
-        <div className="section-head">
-          <div>
-            <h2 className="section-title">
-              <Users size={20} color="var(--emerald-700)" />
-              <span>حلقات تحفيظ القرآن النشطة</span>
-            </h2>
-            <p className="section-sub">انضم إلى حلقات الحفظ والمراجعة وتصحيح التلاوة بإشراف معلمين مجازين</p>
-          </div>
-          <button type="button" className="btn btn-ghost" onClick={() => onNavigate('halaqat')}>
-            <span>عرض جميع الحلقات ({toArabicDigits(halaqat.length)})</span>
-            <ArrowLeft size={16} />
-          </button>
-        </div>
-
-        <div className="halaqat-grid">
-          {halaqat.slice(0, 3).map((h) => {
-            const isEnrolled = enrolledIds.includes(h.id);
-            return (
-              <article key={h.id} className="card halqa-card">
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
-                    <span className="badge badge-emerald">{h.track}</span>
-                    <span className="badge badge-gold">{h.audience}</span>
-                  </div>
-                  <h3 style={{ margin: '0 0 8px', fontSize: '1.12rem' }}>{h.name}</h3>
-                  <div className="halqa-meta-list">
-                    <div className="halqa-meta-row">
-                      <Users size={15} color="var(--gold-600)" />
-                      <span>{h.teacher}</span>
-                    </div>
-                    <div className="halqa-meta-row">
-                      <Calendar size={15} color="var(--gold-600)" />
-                      <span>{h.schedule}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                  <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-                    {toArabicDigits(h.enrolledCount)} / {toArabicDigits(h.capacity)} طالب
-                  </span>
-                  <button
-                    type="button"
-                    className={`btn btn-sm ${isEnrolled ? 'btn-gold' : 'btn-primary'}`}
-                    onClick={() => onSelectHalqa(h.id)}
-                  >
-                    <span>{isEnrolled ? 'دخول الحلقة' : 'التفاصيل والتسجيل'}</span>
-                    <ArrowLeft size={14} />
-                  </button>
-                </div>
-              </article>
-            );
-          })}
         </div>
       </section>
     </div>

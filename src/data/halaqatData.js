@@ -1,3 +1,5 @@
+import { AVATAR_COLORS } from '../utils/arabic';
+
 export const RECITERS = [
   { id: 'ar.husary', name: 'الشيخ محمود خليل الحصري', style: 'مرتل — مثالي للحفظ والتجويد' },
   { id: 'ar.minshawi', name: 'الشيخ محمد صديق المنشاوي', style: 'مرتل خاشع' },
@@ -48,7 +50,6 @@ export const JUZ_LIST = [
 
 export const QUICK_SURAH_NUMBERS = [1, 2, 18, 36, 55, 56, 67, 112];
 
-// Curated Verse-of-the-Day references (text is ALWAYS pulled untouched from verified quran-uthmani.json)
 export const DAILY_VERSE_REFS = [
   { surah: 17, ayah: 9, reflection: 'القرآن الكريم هو النور الذي يهدي القلوب إلى أقوم طريق ويبشّر المؤمنين بالأجر العظيم.' },
   { surah: 54, ayah: 17, reflection: 'بشارة ربانية لكل طالب حفظ: لقد يسّر الله كتابه للذكر والحفظ والتدبر لمن أقبل عليه بصدق.' },
@@ -58,165 +59,156 @@ export const DAILY_VERSE_REFS = [
   { surah: 38, ayah: 29, reflection: 'مقصد إنزال القرآن أن نتدبر آياته ونعمل بها، فتستنير بها حياتنا وأخلاقنا.' },
 ];
 
-export const HALAQAT_TRACKS = [
-  'الكل',
-  'حفظ جديد',
-  'مراجعة وتثبيت',
-  'تجويد وتصحيح تلاوة',
-  'الناشئة والأشبال',
-  'الإجازة والسند',
+/**
+ * Default teacher-approved students roster with distinct avatar colors
+ * and personalized per-student Quran assignments (Surahs / Pages / Juz).
+ */
+export const INITIAL_STUDENTS = [
+  {
+    id: 'st-1',
+    name: 'مريم عبد الله',
+    color: AVATAR_COLORS[0],
+    allowed: true,
+    badge: 'حفظ جديد',
+    assignment: {
+      mode: 'surah',
+      surahNum: 67,
+      fromAyah: 1,
+      toAyah: 12,
+      fromPage: 562,
+      toPage: 562,
+      juzNum: 29,
+      note: 'التركيز على أحكام المدود والغنة في سورة الملك',
+    },
+  },
+  {
+    id: 'st-2',
+    name: 'فاطمة الزهراء',
+    color: AVATAR_COLORS[1],
+    allowed: true,
+    badge: 'مراجعة وتثبيت',
+    assignment: {
+      mode: 'pages',
+      surahNum: 2,
+      fromAyah: 1,
+      toAyah: 16,
+      fromPage: 2,
+      toPage: 3,
+      juzNum: 1,
+      note: 'مراجعة أول صفحتين من سورة البقرة بالتجويد',
+    },
+  },
+  {
+    id: 'st-3',
+    name: 'سارة المنصور',
+    color: AVATAR_COLORS[2],
+    allowed: true,
+    badge: 'مميزة',
+    assignment: {
+      mode: 'juz',
+      surahNum: 78,
+      fromAyah: 1,
+      toAyah: 20,
+      fromPage: 582,
+      toPage: 582,
+      juzNum: 30,
+      note: 'مراجعة الجزء الثلاثون (عمّ) بدءاً من سورة النبأ',
+    },
+  },
+  {
+    id: 'st-4',
+    name: 'عائشة محمود',
+    color: AVATAR_COLORS[3],
+    allowed: true,
+    badge: 'تجويد وتلاوة',
+    assignment: {
+      mode: 'surah',
+      surahNum: 1,
+      fromAyah: 1,
+      toAyah: 7,
+      fromPage: 1,
+      toPage: 1,
+      juzNum: 1,
+      note: 'إتقان مخارج الحروف والشدّات في سورة الفاتحة',
+    },
+  },
+  {
+    id: 'st-5',
+    name: 'نور الهدى',
+    color: AVATAR_COLORS[4],
+    allowed: true,
+    badge: 'حفظ جديد',
+    assignment: {
+      mode: 'surah',
+      surahNum: 112,
+      fromAyah: 1,
+      toAyah: 4,
+      fromPage: 604,
+      toPage: 604,
+      juzNum: 30,
+      note: 'تثبيت سورة الإخلاص والمعوذتين',
+    },
+  },
 ];
 
-export const INITIAL_HALAQAT = [
-  {
-    id: 'halqa-nafi',
-    name: 'حلقة الإمام نافع المدني',
-    track: 'حفظ جديد',
-    audience: 'رجال',
-    teacher: 'الشيخ د. عبد الله المنصور',
-    teacherBio: 'مُجاز بالقراءات العشر الصغرى',
-    schedule: 'الأحد، الثلاثاء، الخميس — بعد صلاة الفجر',
-    timeSlot: 'الفجر',
-    level: 'متوسط — جزء البقرة وآل عمران',
-    capacity: 15,
-    enrolledCount: 11,
-    description:
-      'حلقة منهجية لحفظ السور الطوال بواقع وجه واحد يومياً مع ربط المحفوظ القديم وتصحيح أحكام التجويد العملية أثناء التسميع.',
-    syllabus: [
-      { id: 's1', day: 'الأحد', target: 'سورة البقرة — صفحة ٢ إلى ٣', surah: 2, page: 2, type: 'حفظ جديد' },
-      { id: 's2', day: 'الثلاثاء', target: 'سورة البقرة — صفحة ٤ إلى ٥', surah: 2, page: 4, type: 'حفظ جديد' },
-      { id: 's3', day: 'الخميس', target: 'مراجعة أسبوعية شاملة — صفحات ٢ إلى ٥', surah: 2, page: 2, type: 'مراجعة' },
-    ],
+/**
+ * Default live Halqa session configuration controlled by the Teacher (Admin).
+ */
+export const INITIAL_LIVE_SESSION = {
+  isOpen: true,
+  title: 'حلقة النور المباركة — ورد التسميع اليومي',
+  teacherName: 'المعلمة أميمة الشريف',
+  teacherPin: '1234',
+  todayAssignment: {
+    mode: 'surah',
+    surahNum: 67,
+    fromAyah: 1,
+    toAyah: 12,
+    fromPage: 562,
+    toPage: 562,
+    juzNum: 29,
   },
-  {
-    id: 'halqa-noor',
-    name: 'حلقة النور لحفظ جزء عمّ وتبارك',
-    track: 'حفظ جديد',
-    audience: 'نساء',
-    teacher: 'الأستاذة أميمة الشريف',
-    teacherBio: 'مُجازة برواية حفص عن عاصم',
-    schedule: 'السبت، الإثنين، الأربعاء — ٥:٠٠ مساءً',
-    timeSlot: 'العصر',
-    level: 'مبتدئ — الأجزاء الثلاثون والتاسع والعشرون',
-    capacity: 16,
-    enrolledCount: 13,
-    description:
-      'حلقة ميسّرة للأخوات تبدأ من قصار السور حتى إتقان جزء عمّ وتبارك، مع تأسيس مخارج الحروف والمدود بأسلوب تربوي هادئ.',
-    syllabus: [
-      { id: 'n1', day: 'السبت', target: 'سورة النبأ — كاملة (صفحة ٥٨٢)', surah: 78, page: 582, type: 'حفظ جديد' },
-      { id: 'n2', day: 'الإثنين', target: 'سورة الملك — صفحة ٥٦٢', surah: 67, page: 562, type: 'حفظ جديد' },
-      { id: 'n3', day: 'الأربعاء', target: 'تثبيت سورتي الإخلاص والمعوذتين والفاتحة', surah: 112, page: 604, type: 'مراجعة' },
-    ],
-  },
-  {
-    id: 'halqa-itqan',
-    name: 'حلقة الإتقان لتثبيت المحفوظ',
-    track: 'مراجعة وتثبيت',
-    audience: 'رجال',
-    teacher: 'الشيخ إبراهيم الحسيني',
-    teacherBio: 'معلم قرآن كريم وخبرة ١٥ عاماً في التحفيظ',
-    schedule: 'يومياً عدا الجمعة — بعد صلاة المغرب',
-    timeSlot: 'المغرب',
-    level: 'متقدم — مراجعة نصف جزء يومياً',
-    capacity: 12,
-    enrolledCount: 9,
-    description:
-      'مخصصة للحفاظ وطلبة الحلقات الراغبين في تعاهد القرآن وتثبيت المتشابهات وفق منهجية «الحصون الخمسة» في المراجعة.',
-    syllabus: [
-      { id: 'i1', day: 'السبت – الأحد', target: 'مراجعة سورة الكهف كاملة (صفحة ٢٩٣)', surah: 18, page: 293, type: 'مراجعة' },
-      { id: 'i2', day: 'الإثنين – الثلاثاء', target: 'مراجعة سورة يس والصافات (صفحة ٤٤٠)', surah: 36, page: 440, type: 'مراجعة' },
-      { id: 'i3', day: 'الأربعاء – الخميس', target: 'اختبار متشابهات الجزء الثامن والعشرين', surah: 58, page: 542, type: 'اختبار' },
-    ],
-  },
-  {
-    id: 'halqa-tajweed',
-    name: 'حلقة الماهر بالقرآن لتصحيح التلاوة',
-    track: 'تجويد وتصحيح تلاوة',
-    audience: 'رجال',
-    teacher: 'الشيخ محمد عبد الرحمن الأزهري',
-    teacherBio: 'مُجاز بروايتي حفص وشعبة عن عاصم',
-    schedule: 'الأحد والأربعاء — بعد صلاة العشاء',
-    timeSlot: 'العشاء',
-    level: 'جميع المستويات — تطبيق عملي لأحكام التجويد',
-    capacity: 20,
-    enrolledCount: 14,
-    description:
-      'تلاوة تطبيقية وتصحيح مباشر للنطق ومخارج الحروف والصفات وأحكام النون الساكنة والتنوين والمدود من المصحف الشريف.',
-    syllabus: [
-      { id: 't1', day: 'الأحد', target: 'إتقان سورة الفاتحة ومخارج الحروف (صفحة ١)', surah: 1, page: 1, type: 'تجويد' },
-      { id: 't2', day: 'الأربعاء', target: 'أحكام المدود والوقف في سورة الرحمن (صفحة ٥٣١)', surah: 55, page: 531, type: 'تجويد' },
-    ],
-  },
-  {
-    id: 'halqa-ashbal',
-    name: 'حلقة براعم وأشبال القرآن',
-    track: 'الناشئة والأشبال',
-    audience: 'ناشئة',
-    teacher: 'الأستاذ معاذ السالم',
-    teacherBio: 'متخصص في تعليم القرآن الكريم للناشئة',
-    schedule: 'السبت، الإثنين، الأربعاء — ٤:٠٠ عصراً',
-    timeSlot: 'العصر',
-    level: 'الأعمار ٧ إلى ١٤ سنة — التلقين والتكرار',
-    capacity: 14,
-    enrolledCount: 10,
-    description:
-      'بيئة محفّزة ومحبّبة للناشئة تجمع بين التلقين الجماعي وغرس حب كتاب الله والآداب القرآنية مع لوحة تشجيع أسبوعية.',
-    syllabus: [
-      { id: 'a1', day: 'السبت', target: 'سورة الأعلى والغاشية (صفحة ٥٩١)', surah: 87, page: 591, type: 'تلقين' },
-      { id: 'a2', day: 'الإثنين', target: 'سورة الضحى والشرح (صفحة ٥٩٦)', surah: 93, page: 596, type: 'تلقين' },
-      { id: 'a3', day: 'الأربعاء', target: 'مراجعة مسابقة الأسبوع — قصار السور (صفحة ٦٠٢)', surah: 106, page: 602, type: 'مراجعة' },
-    ],
-  },
-  {
-    id: 'halqa-ijazah',
-    name: 'مقرأة الإجازة والسند المتصل',
-    track: 'الإجازة والسند',
-    audience: 'نساء',
-    teacher: 'الشيخة فاطمة الزهراء المقرئة',
-    teacherBio: 'مسندة برواية حفص عن عاصم بسند متصل',
-    schedule: 'الإثنين والخميس — ٩:٠٠ صباحاً',
-    timeSlot: 'الصباح',
-    level: 'للحافظات المتقنات — ختمة عرض كامل',
-    capacity: 8,
-    enrolledCount: 6,
-    description:
-      'ختمة إقراء وعرض كامل لكتاب الله غيباً بالتجويد المتقن ومراعاة الوقف والابتداء، تؤهل لمنح الإجازة بالسند المتصل.',
-    syllabus: [
-      { id: 'j1', day: 'الإثنين', target: 'عرض سورة آل عمران — الجزء الثالث (صفحة ٥٠)', surah: 3, page: 50, type: 'إقراء' },
-      { id: 'j2', day: 'الخميس', target: 'عرض سورة النساء — الجزء الرابع (صفحة ٧٧)', surah: 4, page: 77, type: 'إقراء' },
-    ],
-  },
-];
+  // Ordered strictly by arrival time (first-come, first-served!)
+  queue: [
+    {
+      studentId: 'st-1',
+      joinedAt: '٨:٠٠ م',
+      joinedOrder: 1,
+      status: 'active', // 'active' | 'waiting' | 'done'
+      muted: false,
+      mistakesCount: 0,
+      grade: '',
+    },
+    {
+      studentId: 'st-2',
+      joinedAt: '٨:٠٢ م',
+      joinedOrder: 2,
+      status: 'waiting',
+      muted: true,
+      mistakesCount: 0,
+      grade: '',
+    },
+    {
+      studentId: 'st-3',
+      joinedAt: '٨:٠٥ م',
+      joinedOrder: 3,
+      status: 'waiting',
+      muted: true,
+      mistakesCount: 0,
+      grade: '',
+    },
+  ],
+};
 
 export const INITIAL_TASMEE_LOGS = [
   {
     id: 'log-1',
-    halqaId: 'halqa-nafi',
-    studentName: 'أحمد محمود',
-    surahName: 'سُورَةُ البَقَرَةِ',
-    range: 'الآيات ١ – ٢٥',
+    studentName: 'عائشة محمود',
+    surahName: 'سُورَةُ ٱلْفَاتِحَةِ',
+    range: 'الآيات ١ – ٧',
     grade: 'ممتاز',
+    mistakesCount: 0,
     date: 'اليوم',
-    notes: 'إتقان رائع في الغنن والمد المنفصل، بارك الله فيك.',
-  },
-  {
-    id: 'log-2',
-    halqaId: 'halqa-noor',
-    studentName: 'مريم عبد الله',
-    surahName: 'سُورَةُ المُلۡكِ',
-    range: 'الآيات ١ – ١٥',
-    grade: 'ممتاز',
-    date: 'أمس',
-    notes: 'حفظ متين وتلاوة خاشعة، يُنصح بتثبيت الآية ١٢.',
-  },
-  {
-    id: 'log-3',
-    halqaId: 'halqa-itqan',
-    studentName: 'يوسف كريم',
-    surahName: 'سُورَةُ الكَهۡفِ',
-    range: 'الآيات ١ – ٥٠',
-    grade: 'جيد جداً',
-    date: 'قبل يومين',
-    notes: 'مراجعة ممتازة، يُراعى ضبط الوقف عند الآية ٢٢.',
+    notes: 'تلاوة خاشعة وضبط ممتاز للتشكيل والشدات.',
   },
 ];

@@ -1,14 +1,15 @@
-import { BookOpen, Home, Moon, Sparkles, Sun, Users } from 'lucide-react';
+import { BookOpen, Home, Mic, Moon, ShieldCheck, Sun, Users } from 'lucide-react';
 import { RubElHizbEmblem } from './Ornaments';
 
 const NAV_ITEMS = [
-  { id: 'home', label: 'الرئيسية', icon: Home },
-  { id: 'mushaf', label: 'المصحف الشريف', icon: BookOpen },
-  { id: 'halaqat', label: 'حلقات التحفيظ', icon: Users },
-  { id: 'hifz', label: 'رفيق الحفظ', icon: Sparkles },
+  { id: 'home', label: 'الرئيسية', shortLabel: 'الرئيسية', icon: Home },
+  { id: 'mushaf', label: 'المصحف الشريف', shortLabel: 'المصحف', icon: BookOpen },
+  { id: 'halaqat', label: 'الحلقة المباشرة', shortLabel: 'الحلقة', icon: Users },
+  { id: 'hifz', label: 'اختبار الحفظ', shortLabel: 'الاختبار', icon: Mic },
+  { id: 'admin', label: 'لوحة المعلمة', shortLabel: 'المعلمة', icon: ShieldCheck },
 ];
 
-export default function Navbar({ activeTab, onNavigate, theme, onToggleTheme }) {
+export default function Navbar({ activeTab, onNavigate, theme, onToggleTheme, liveOpen }) {
   return (
     <>
       <header className="top-nav">
@@ -20,7 +21,7 @@ export default function Navbar({ activeTab, onNavigate, theme, onToggleTheme }) 
             aria-label="العودة إلى الرئيسية — أهل القرآن وخاصته"
           >
             <span className="brand-emblem">
-              <RubElHizbEmblem size={25} color="#E8C97E" />
+              <RubElHizbEmblem size={24} color="#E8C97E" />
             </span>
             <span className="brand-titles">
               <span className="brand-name">أهل القرآن وخاصته</span>
@@ -39,8 +40,11 @@ export default function Navbar({ activeTab, onNavigate, theme, onToggleTheme }) 
                   className={`nav-tab ${activeTab === item.id ? 'active' : ''}`}
                   onClick={() => onNavigate(item.id)}
                 >
-                  <Icon size={17} />
+                  <Icon size={16} />
                   <span>{item.label}</span>
+                  {item.id === 'halaqat' && liveOpen && (
+                    <span className="live-dot" title="الحلقة مفتوحة الآن" />
+                  )}
                 </button>
               );
             })}
@@ -55,13 +59,13 @@ export default function Navbar({ activeTab, onNavigate, theme, onToggleTheme }) 
               title={theme === 'dark' ? 'التبديل إلى ورق المصحف النهاري' : 'التبديل إلى الوضع الليلي للقيام'}
               aria-label="تبديل المظهر"
             >
-              {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
+              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile Bottom Navigation */}
+      {/* Mobile Bottom Navigation — Full-width 5-tab App Bar */}
       <nav className="mobile-nav-bar" aria-label="التنقل السريع للجوال">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -72,8 +76,11 @@ export default function Navbar({ activeTab, onNavigate, theme, onToggleTheme }) 
               className={`mobile-nav-item ${activeTab === item.id ? 'active' : ''}`}
               onClick={() => onNavigate(item.id)}
             >
-              <Icon size={19} />
-              <span>{item.label}</span>
+              <span style={{ position: 'relative', display: 'inline-flex' }}>
+                <Icon size={19} />
+                {item.id === 'halaqat' && liveOpen && <span className="live-dot-mini" />}
+              </span>
+              <span>{item.shortLabel}</span>
             </button>
           );
         })}
