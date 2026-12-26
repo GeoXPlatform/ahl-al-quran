@@ -59,17 +59,20 @@ export const DAILY_VERSE_REFS = [
   { surah: 38, ayah: 29, reflection: 'مقصد إنزال القرآن أن نتدبر آياته ونعمل بها، فتستنير بها حياتنا وأخلاقنا.' },
 ];
 
-/**
- * Default teacher-approved students roster with distinct avatar colors
- * and personalized per-student Quran assignments (Surahs / Pages / Juz).
- */
+export const INITIAL_ADMIN_CONFIG = {
+  name: 'المعلمة أميمة الشريف',
+  password: '', // Empty until Admin sets their password on first login!
+};
+
 export const INITIAL_STUDENTS = [
   {
     id: 'st-1',
     name: 'مريم عبد الله',
+    phone: '01001112233',
     color: AVATAR_COLORS[0],
     allowed: true,
-    badge: 'حفظ جديد',
+    badge: 'مميزة',
+    liveProgress: { progressPct: 100, accuracyPct: 100, elapsedSeconds: 95 },
     assignment: {
       mode: 'surah',
       surahNum: 67,
@@ -84,9 +87,11 @@ export const INITIAL_STUDENTS = [
   {
     id: 'st-2',
     name: 'فاطمة الزهراء',
+    phone: '01004445566',
     color: AVATAR_COLORS[1],
     allowed: true,
     badge: 'مراجعة وتثبيت',
+    liveProgress: { progressPct: 100, accuracyPct: 96, elapsedSeconds: 118 },
     assignment: {
       mode: 'pages',
       surahNum: 2,
@@ -95,15 +100,17 @@ export const INITIAL_STUDENTS = [
       fromPage: 2,
       toPage: 3,
       juzNum: 1,
-      note: 'مراجعة أول صفحتين من سورة البقرة بالتجويد',
+      note: 'مراجعة أول صفحتين من سورة البقرة',
     },
   },
   {
     id: 'st-3',
     name: 'سارة المنصور',
+    phone: '01007778899',
     color: AVATAR_COLORS[2],
     allowed: true,
-    badge: 'مميزة',
+    badge: 'حفظ جديد',
+    liveProgress: { progressPct: 68, accuracyPct: 92, elapsedSeconds: 84 },
     assignment: {
       mode: 'juz',
       surahNum: 78,
@@ -112,53 +119,15 @@ export const INITIAL_STUDENTS = [
       fromPage: 582,
       toPage: 582,
       juzNum: 30,
-      note: 'مراجعة الجزء الثلاثون (عمّ) بدءاً من سورة النبأ',
-    },
-  },
-  {
-    id: 'st-4',
-    name: 'عائشة محمود',
-    color: AVATAR_COLORS[3],
-    allowed: true,
-    badge: 'تجويد وتلاوة',
-    assignment: {
-      mode: 'surah',
-      surahNum: 1,
-      fromAyah: 1,
-      toAyah: 7,
-      fromPage: 1,
-      toPage: 1,
-      juzNum: 1,
-      note: 'إتقان مخارج الحروف والشدّات في سورة الفاتحة',
-    },
-  },
-  {
-    id: 'st-5',
-    name: 'نور الهدى',
-    color: AVATAR_COLORS[4],
-    allowed: true,
-    badge: 'حفظ جديد',
-    assignment: {
-      mode: 'surah',
-      surahNum: 112,
-      fromAyah: 1,
-      toAyah: 4,
-      fromPage: 604,
-      toPage: 604,
-      juzNum: 30,
-      note: 'تثبيت سورة الإخلاص والمعوذتين',
+      note: 'مراجعة الجزء الثلاثون (عمّ)',
     },
   },
 ];
 
-/**
- * Default live Halqa session configuration controlled by the Teacher (Admin).
- */
 export const INITIAL_LIVE_SESSION = {
   isOpen: true,
-  title: 'حلقة النور المباركة — ورد التسميع اليومي',
+  title: 'حلقة النور المباركة — التسميع والمراجعة اليومية',
   teacherName: 'المعلمة أميمة الشريف',
-  teacherPin: '1234',
   todayAssignment: {
     mode: 'surah',
     surahNum: 67,
@@ -168,47 +137,11 @@ export const INITIAL_LIVE_SESSION = {
     toPage: 562,
     juzNum: 29,
   },
-  // Ordered strictly by arrival time (first-come, first-served!)
   queue: [
-    {
-      studentId: 'st-1',
-      joinedAt: '٨:٠٠ م',
-      joinedOrder: 1,
-      status: 'active', // 'active' | 'waiting' | 'done'
-      muted: false,
-      mistakesCount: 0,
-      grade: '',
-    },
-    {
-      studentId: 'st-2',
-      joinedAt: '٨:٠٢ م',
-      joinedOrder: 2,
-      status: 'waiting',
-      muted: true,
-      mistakesCount: 0,
-      grade: '',
-    },
-    {
-      studentId: 'st-3',
-      joinedAt: '٨:٠٥ م',
-      joinedOrder: 3,
-      status: 'waiting',
-      muted: true,
-      mistakesCount: 0,
-      grade: '',
-    },
+    { studentId: 'st-1', joinedAt: '٨:٠٠ م', joinedOrder: 1, status: 'active', muted: false },
+    { studentId: 'st-2', joinedAt: '٨:٠٢ م', joinedOrder: 2, status: 'waiting', muted: false },
+    { studentId: 'st-3', joinedAt: '٨:٠٥ م', joinedOrder: 3, status: 'waiting', muted: false },
   ],
 };
 
-export const INITIAL_TASMEE_LOGS = [
-  {
-    id: 'log-1',
-    studentName: 'عائشة محمود',
-    surahName: 'سُورَةُ ٱلْفَاتِحَةِ',
-    range: 'الآيات ١ – ٧',
-    grade: 'ممتاز',
-    mistakesCount: 0,
-    date: 'اليوم',
-    notes: 'تلاوة خاشعة وضبط ممتاز للتشكيل والشدات.',
-  },
-];
+export const INITIAL_TASMEE_LOGS = [];

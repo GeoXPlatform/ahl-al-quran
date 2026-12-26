@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Bookmark,
@@ -33,13 +33,14 @@ import { AyahEndMark, BismillahBanner, SurahHeaderBanner } from './Ornaments';
 
 export default function MushafView({
   quranData,
+  tafsirData,
   initialTarget,
   bookmarks,
   onToggleBookmark,
   onUpdateLastRead,
   onMarkWirdPage,
 }) {
-  const [viewMode, setViewMode] = useState('page'); // 'page' (604 Mushaf pages) | 'surah'
+  const [viewMode, setViewMode] = useState('page');
   const [currentPage, setCurrentPage] = useState(initialTarget?.page || 1);
   const [currentSurahNum, setCurrentSurahNum] = useState(initialTarget?.surah || 1);
   const [sidebarTab, setSidebarTab] = useState('surahs');
@@ -57,11 +58,9 @@ export default function MushafView({
   const [paperMode, setPaperMode] = useState('parchment');
   const [colorizeTashkeel, setColorizeTashkeel] = useState(true);
 
-  // Selected Ayah & Tafsir Muyassar cache
+  // Clicked Ayah (shows instant inline Tafsir & audio card DIRECTLY underneath that Ayah!)
   const [selectedAyah, setSelectedAyah] = useState(null);
-  const [showTafsir, setShowTafsir] = useState(false);
-  const [tafsirCache, setTafsirCache] = useState({});
-  const [tafsirLoading, setTafsirLoading] = useState(false);
+  const [showAllSurahTafsir, setShowAllSurahTafsir] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
 
   // Audio Recitation State
@@ -176,10 +175,15 @@ export default function MushafView({
     return () => window.removeEventListener('keydown', handleKey);
   }, [currentPage, viewMode]);
 
+  function getTafsirText(surahNum, ayahInSurah) {
+    return tafsirData?.[String(surahNum)]?.[ayahInSurah - 1] || 'جارٍ تحميل التفسير الميسر...';
+  }
+
   function goToPage(p) {
     const clamped = Math.max(1, Math.min(604, Number(p) || 1));
     setCurrentPage(clamped);
     setPageInput(String(clamped));
+    setSelectedAyah(null);
     const groups = pageMap[clamped];
     if (groups?.length) {
       setCurrentSurahNum(groups[0].surah.n);
@@ -192,39 +196,13 @@ export default function MushafView({
     setCurrentSurahNum(surah.n);
     setCurrentPage(surah.firstPage);
     setPageInput(String(surah.firstPage));
+    setSelectedAyah(null);
     setMobileIndexOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  async function loadTafsirForSurah(surahNum) {
-    if (tafsirCache[surahNum]) return;
-    setTafsirLoading(true);
-    try {
-      const res = await fetch(`https://api.alquran.cloud/v1/surah/${surahNum}/ar.muyassar`);
-      const json = await res.json();
-      if (json?.code === 200 && json?.data?.ayahs) {
-        const map = {};
-        for (const a of json.data.ayahs) {
-          map[a.numberInSurah] = a.text;
-        }
-        setTafsirCache((prev) => ({ ...prev, [surahNum]: map }));
-      }
-    } catch {
-      // Fallback handled in UI
-    } finally {
-      setTafsirLoading(false);
-    }
-  }
-
-  function handleSelectAyah(surah, ayah) {
-    setSelectedAyah({ surah, ayah });
-    if (showTafsir) loadTafsirForSurah(surah.n);
-  }
-
-  function handleToggleTafsir(surah) {
-    const next = !showTafsir;
-    setShowTafsir(next);
-    if (next && surah) loadTafsirForSurah(surah.n);
+  function handleToggleSelectAyah(surah, ayah) {
+    setSelectedAyah((prev) => (prev?.ayah.n === ayah.n ? null : { surah, ayah }));
   }
 
   function startPlayAyah(surah, ayah, customRepeat) {
@@ -300,9 +278,7 @@ export default function MushafView({
       await navigator.clipboard.writeText(formatted);
       setCopiedId(ayah.n);
       setTimeout(() => setCopiedId(null), 1800);
-    } catch {
-      // Ignore clipboard failure
-    }
+    } catch {}
   }
 
   if (!quranData) {
@@ -317,10 +293,7 @@ export default function MushafView({
   const pageSurahNames = currentPageGroups.map((g) => g.surah.name).join(' • ');
   const currentJuz = pageMetaFirstAyah?.j || 1;
   const currentHizb = pageMetaFirstAyah ? Math.ceil(pageMetaFirstAyah.h / 4) : 1;
-  const isSelectedBookmarked =
-    selectedAyah && bookmarks.some((b) => b.ayahGlobal === selectedAyah.ayah.n);
 
-  // Shared Index Sidebar Content (used in desktop sidebar AND mobile slide-over drawer)
   const renderIndexContent = () => (
     <>
       <div className="sidebar-tabs" role="tablist">
@@ -352,7 +325,6 @@ export default function MushafView({
               placeholder="ابحث عن سورة بالاسم أو الرقم..."
               value={surahFilter}
               onChange={(e) => setSurahFilter(e.target.value)}
-              aria-label="بحث في فهرس السور"
             />
           </div>
           <div className="sidebar-list">
@@ -418,11 +390,10 @@ export default function MushafView({
               placeholder="ابحث في ٦٬٢٣٦ آية (بدون تشكيل)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              aria-label="البحث الشامل في آيات القرآن الكريم"
             />
             <div style={{ fontSize: '0.73rem', color: 'var(--ink-muted)', marginTop: 6 }}>
               {searchQuery.trim().length < 2
-                ? 'اكتب كلمتين أو أكثر للبحث الدقيق في المصحف'
+                ? 'اكتب كلمتين أو أكثر للبحث في المصحف'
                 : `تم العثور على ${toArabicDigits(searchResults.length)} نتيجة`}
             </div>
           </div>
@@ -460,7 +431,7 @@ export default function MushafView({
         <div className="sidebar-list">
           {bookmarks.length === 0 ? (
             <div style={{ padding: 20, textAlign: 'center', color: 'var(--ink-muted)', fontSize: '0.85rem' }}>
-              لا توجد فواصل محفوظة بعد. اضغط على أي آية ثم اختر «حفظ فاصلة».
+              لا توجد فواصل محفوظة بعد. اضغط على أي آية ثم اختر «فاصلة».
             </div>
           ) : (
             bookmarks.map((b) => (
@@ -530,12 +501,7 @@ export default function MushafView({
               <strong style={{ fontFamily: 'var(--font-editorial)', fontSize: '1.15rem', color: 'var(--emerald-800)' }}>
                 فهرس المصحف الشريف والبحث
               </strong>
-              <button
-                type="button"
-                className="icon-btn"
-                onClick={() => setMobileIndexOpen(false)}
-                aria-label="إغلاق الفهرس"
-              >
+              <button type="button" className="icon-btn" onClick={() => setMobileIndexOpen(false)} aria-label="إغلاق">
                 <X size={18} />
               </button>
             </div>
@@ -575,7 +541,7 @@ export default function MushafView({
           </button>
         </div>
 
-        {/* Reading Toolbar (always visible on desktop, cleanly collapsible on mobile) */}
+        {/* Reading Toolbar */}
         <div className={`card mushaf-toolbar ${mobileSettingsOpen ? '' : 'collapsed-mobile'}`}>
           <div className="toolbar-group">
             <div className="segmented" role="group" aria-label="وضع العرض">
@@ -630,7 +596,6 @@ export default function MushafView({
               type="button"
               className={`btn btn-sm ${colorizeTashkeel ? 'btn-gold' : 'btn-secondary'}`}
               onClick={() => setColorizeTashkeel((c) => !c)}
-              title="تلوين حركات التشكيل (الفتحة والضمة والكسرة والسكون والمد)"
             >
               <Palette size={14} />
               <span>{colorizeTashkeel ? 'تلوين التشكيل: مفعّل' : 'تلوين التشكيل'}</span>
@@ -641,7 +606,7 @@ export default function MushafView({
               style={{ width: 'auto', padding: '6px 9px', fontSize: '0.8rem' }}
               value={quranFont}
               onChange={(e) => setQuranFont(e.target.value)}
-              aria-label="اختيار الخط القرآني"
+              aria-label="الخط القرآني"
             >
               {QURAN_FONTS.map((f) => (
                 <option key={f.id} value={f.id}>
@@ -650,22 +615,14 @@ export default function MushafView({
               ))}
             </select>
 
-            <div className="font-size-control" aria-label="حجم الخط القرآني">
-              <button
-                type="button"
-                onClick={() => setFontSize((s) => Math.max(19, s - 2))}
-                aria-label="تصغير الخط"
-              >
+            <div className="font-size-control" aria-label="حجم الخط">
+              <button type="button" onClick={() => setFontSize((s) => Math.max(19, s - 2))} aria-label="تصغير">
                 <Minus size={13} />
               </button>
               <span style={{ fontSize: '0.76rem', minWidth: 26, textAlign: 'center' }}>
                 {toArabicDigits(fontSize)}
               </span>
-              <button
-                type="button"
-                onClick={() => setFontSize((s) => Math.min(44, s + 2))}
-                aria-label="تكبير الخط"
-              >
+              <button type="button" onClick={() => setFontSize((s) => Math.min(44, s + 2))} aria-label="تكبير">
                 <Plus size={13} />
               </button>
             </div>
@@ -681,10 +638,9 @@ export default function MushafView({
           </div>
         </div>
 
-        {/* Colorized Tashkeel Key */}
         {colorizeTashkeel && <TashkeelLegend />}
 
-        {/* MODE 1: Authentic 604-Page Medina Mushaf */}
+        {/* MODE 1: Authentic 604-Page Medina Mushaf with INSTANT INLINE TAFSIR right below clicked Ayah */}
         {viewMode === 'page' && (
           <div className="mushaf-page-outer">
             <div className="mushaf-page-inner">
@@ -693,6 +649,10 @@ export default function MushafView({
                 <span>
                   الجزء {toArabicDigits(currentJuz)} • الحزب {toArabicDigits(currentHizb)}
                 </span>
+              </div>
+
+              <div style={{ textAlign: 'center', fontSize: '0.76rem', color: 'var(--ink-muted)', marginBottom: 10 }}>
+                اضغط على أي آية ليظهر <strong>التفسير الميسر</strong> والاستماع تحتها مباشرة
               </div>
 
               {currentPageGroups.map((group) => {
@@ -713,117 +673,106 @@ export default function MushafView({
                       </>
                     )}
 
-                    <div
-                      className="mushaf-flow quran-text"
-                      style={{ fontSize: `${fontSize}px` }}
-                    >
+                    <div className="mushaf-flow quran-text" style={{ fontSize: `${fontSize}px` }}>
                       {group.ayahs.map((ayah) => {
                         const isSel = selectedAyah?.ayah.n === ayah.n;
                         const isPlay = playingAyah?.ayah.n === ayah.n;
+                        const isBm = bookmarks.some((b) => b.ayahGlobal === ayah.n);
+
                         return (
-                          <span
-                            key={ayah.n}
-                            role="button"
-                            tabIndex={0}
-                            className={`mushaf-ayah-inline ${isSel ? 'selected' : ''} ${isPlay ? 'playing' : ''}`}
-                            onClick={() => handleSelectAyah(group.surah, ayah)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                handleSelectAyah(group.surah, ayah);
-                              }
-                            }}
-                          >
-                            <ColoredQuranText text={ayah.t} colorize={colorizeTashkeel} />
-                            <AyahEndMark number={ayah.i} isSajdah={ayah.s} />
-                          </span>
+                          <Fragment key={ayah.n}>
+                            <span
+                              role="button"
+                              tabIndex={0}
+                              className={`mushaf-ayah-inline ${isSel ? 'selected' : ''} ${isPlay ? 'playing' : ''}`}
+                              onClick={() => handleToggleSelectAyah(group.surah, ayah)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  handleToggleSelectAyah(group.surah, ayah);
+                                }
+                              }}
+                            >
+                              <ColoredQuranText text={ayah.t} colorize={colorizeTashkeel} />
+                              <AyahEndMark number={ayah.i} isSajdah={ayah.s} />
+                            </span>
+
+                            {/* INSTANT INLINE TAFSIR & AUDIO CARD RIGHT BELOW THE CLICKED AYAH! */}
+                            {isSel && (
+                              <div
+                                className="inline-ayah-card"
+                                role="region"
+                                aria-label={`تفسير وأدوات ${group.surah.name} آية ${ayah.i}`}
+                              >
+                                <div className="ayah-inspector-head">
+                                  <div>
+                                    <strong style={{ color: 'var(--emerald-800)', fontSize: '0.92rem' }}>
+                                      {group.surah.name} — الآية {toArabicDigits(ayah.i)}
+                                    </strong>
+                                    <span style={{ fontSize: '0.76rem', color: 'var(--ink-muted)', marginInlineStart: 8 }}>
+                                      ص {toArabicDigits(ayah.p)} • ج {toArabicDigits(ayah.j)}
+                                    </span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    className="btn btn-ghost btn-sm"
+                                    onClick={() => setSelectedAyah(null)}
+                                    aria-label="إغلاق"
+                                  >
+                                    <X size={15} />
+                                  </button>
+                                </div>
+
+                                <div className="tafsir-box" style={{ marginTop: 0, marginBottom: 10 }}>
+                                  <div style={{ fontWeight: 700, fontSize: '0.78rem', color: 'var(--gold-700)', marginBottom: 4 }}>
+                                    التفسير الميسر:
+                                  </div>
+                                  {getTafsirText(group.surah.n, ayah.i)}
+                                </div>
+
+                                <div className="ayah-inspector-actions">
+                                  <button
+                                    type="button"
+                                    className="btn btn-primary btn-sm"
+                                    onClick={() => startPlayAyah(group.surah, ayah, 1)}
+                                  >
+                                    <Play size={14} />
+                                    <span>استماع للآية</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-gold btn-sm"
+                                    onClick={() => startPlayAyah(group.surah, ayah, 3)}
+                                  >
+                                    <Repeat size={14} />
+                                    <span>تكرار ٣× للحفظ</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-secondary btn-sm"
+                                    onClick={() => onToggleBookmark(group.surah, ayah)}
+                                  >
+                                    {isBm ? <BookmarkCheck size={14} /> : <Bookmark size={14} />}
+                                    <span>{isBm ? 'محفوظة' : 'فاصلة'}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-secondary btn-sm"
+                                    onClick={() => copyAyah(group.surah, ayah)}
+                                  >
+                                    {copiedId === ayah.n ? <Check size={14} /> : <Copy size={14} />}
+                                    <span>{copiedId === ayah.n ? 'نُسخت' : 'نسخ'}</span>
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </Fragment>
                         );
                       })}
                     </div>
                   </div>
                 );
               })}
-
-              {/* Selected Ayah Inspector Panel */}
-              {selectedAyah && (
-                <div className="ayah-inspector" role="region" aria-label="أدوات الآية المختارة">
-                  <div className="ayah-inspector-head">
-                    <div>
-                      <strong style={{ color: 'var(--emerald-800)' }}>
-                        {selectedAyah.surah.name} — الآية {toArabicDigits(selectedAyah.ayah.i)}
-                      </strong>
-                      <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', marginInlineStart: 8 }}>
-                        ص {toArabicDigits(selectedAyah.ayah.p)} • ج {toArabicDigits(selectedAyah.ayah.j)}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => setSelectedAyah(null)}
-                      aria-label="إغلاق لوحة الآية"
-                    >
-                      <X size={16} />
-                    </button>
-                  </div>
-
-                  <div className="ayah-inspector-actions">
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      onClick={() => startPlayAyah(selectedAyah.surah, selectedAyah.ayah, 1)}
-                    >
-                      <Play size={14} />
-                      <span>تلاوة</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-gold btn-sm"
-                      onClick={() => startPlayAyah(selectedAyah.surah, selectedAyah.ayah, 3)}
-                    >
-                      <Repeat size={14} />
-                      <span>تكرار ٣×</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => handleToggleTafsir(selectedAyah.surah)}
-                    >
-                      <BookOpen size={14} />
-                      <span>{showTafsir ? 'إخفاء التفسير' : 'التفسير الميسر'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => onToggleBookmark(selectedAyah.surah, selectedAyah.ayah)}
-                    >
-                      {isSelectedBookmarked ? <BookmarkCheck size={14} /> : <Bookmark size={14} />}
-                      <span>{isSelectedBookmarked ? 'محفوظة' : 'فاصلة'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => copyAyah(selectedAyah.surah, selectedAyah.ayah)}
-                    >
-                      {copiedId === selectedAyah.ayah.n ? <Check size={14} /> : <Copy size={14} />}
-                      <span>{copiedId === selectedAyah.ayah.n ? 'نُسخت' : 'نسخ'}</span>
-                    </button>
-                  </div>
-
-                  {showTafsir && (
-                    <div className="tafsir-box">
-                      <div style={{ fontWeight: 700, fontSize: '0.8rem', color: 'var(--gold-700)', marginBottom: 5 }}>
-                        التفسير الميسر:
-                      </div>
-                      {tafsirLoading && !tafsirCache[selectedAyah.surah.n] ? (
-                        <span>جارٍ تحميل التفسير الميسر...</span>
-                      ) : (
-                        tafsirCache[selectedAyah.surah.n]?.[selectedAyah.ayah.i] ||
-                        'التفسير الميسر غير متاح حالياً.'
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
 
               {/* Page Navigation Footer */}
               <div className="mushaf-page-footer">
@@ -838,15 +787,8 @@ export default function MushafView({
                 </button>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span className="page-medallion">
-                    {toArabicDigits(currentPage)} / ٦٠٤
-                  </span>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={onMarkWirdPage}
-                    title="أضف هذه الصفحة إلى إنجاز الورد اليومي"
-                  >
+                  <span className="page-medallion">{toArabicDigits(currentPage)} / ٦٠٤</span>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={onMarkWirdPage}>
                     + للورد
                   </button>
                 </div>
@@ -891,14 +833,10 @@ export default function MushafView({
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
-                    onClick={() => {
-                      const next = !showTafsir;
-                      setShowTafsir(next);
-                      if (next) loadTafsirForSurah(currentSurah.n);
-                    }}
+                    onClick={() => setShowAllSurahTafsir((s) => !s)}
                   >
                     <BookOpen size={14} />
-                    <span>{showTafsir ? 'إخفاء التفسير' : 'التفسير الميسر'}</span>
+                    <span>{showAllSurahTafsir ? 'إخفاء كل التفسير' : 'إظهار التفسير لكل الآيات'}</span>
                   </button>
                 </div>
               </div>
@@ -907,10 +845,16 @@ export default function MushafView({
             <div className="verse-list">
               {currentSurah.ayahs.map((ayah) => {
                 const isPlay = playingAyah?.ayah.n === ayah.n;
+                const isSel = selectedAyah?.ayah.n === ayah.n;
                 const isBm = bookmarks.some((b) => b.ayahGlobal === ayah.n);
                 return (
-                  <article key={ayah.n} className={`verse-card ${isPlay ? 'playing' : ''}`}>
-                    <div className="verse-card-top">
+                  <article
+                    key={ayah.n}
+                    className={`verse-card ${isPlay || isSel ? 'playing' : ''}`}
+                    onClick={() => handleToggleSelectAyah(currentSurah, ayah)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <div className="verse-card-top" onClick={(e) => e.stopPropagation()}>
                       <span className="badge badge-gold">
                         آية {toArabicDigits(ayah.i)} • ص {toArabicDigits(ayah.p)}
                       </span>
@@ -955,10 +899,12 @@ export default function MushafView({
                       <AyahEndMark number={ayah.i} isSajdah={ayah.s} />
                     </p>
 
-                    {showTafsir && (
-                      <div className="tafsir-box">
-                        {tafsirCache[currentSurah.n]?.[ayah.i] ||
-                          (tafsirLoading ? 'جارٍ تحميل التفسير...' : 'التفسير غير متاح حالياً.')}
+                    {(isSel || showAllSurahTafsir) && (
+                      <div className="tafsir-box" onClick={(e) => e.stopPropagation()}>
+                        <div style={{ fontWeight: 700, fontSize: '0.78rem', color: 'var(--gold-700)', marginBottom: 4 }}>
+                          التفسير الميسر:
+                        </div>
+                        {getTafsirText(currentSurah.n, ayah.i)}
                       </div>
                     )}
                   </article>

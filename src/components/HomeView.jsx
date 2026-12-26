@@ -29,6 +29,7 @@ export default function HomeView({
   liveSession,
   onOpenMushaf,
   onNavigate,
+  onAdminClick,
 }) {
   const dailyVerse = useMemo(() => {
     if (!quranData) return null;
@@ -180,9 +181,9 @@ export default function HomeView({
               <Users size={15} />
               <span>دخول الحلقة وحجز الدور</span>
             </button>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('admin')}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => (onAdminClick ? onAdminClick() : onNavigate('admin'))}>
               <ShieldCheck size={15} />
-              <span>لوحة المعلمة</span>
+              <span>لوحة الأدمن</span>
             </button>
           </div>
         </div>
